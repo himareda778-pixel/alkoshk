@@ -354,3 +354,126 @@ static func draw_patience(ci: CanvasItem, center: Vector2, w: float, ratio: floa
 	var fw := maxf(2.0, w * clampf(ratio, 0.0, 1.0))
 	rrect(ci, Rect2(rect.position.x, rect.position.y, fw, rect.size.y), 4.0, Color(col.r, col.g, col.b, alpha))
 	rrect(ci, Rect2(rect.position.x + 1.0, rect.position.y + 1.0, maxf(1.0, fw - 2.0), 2.0), 1.0, Color(1, 1, 1, 0.25 * alpha))
+
+
+# ---------- أدوات المحطات على العدّاد ----------
+
+static func draw_tool(ci: CanvasItem, id: String, c: Vector2, s: float, st: Dictionary) -> void:
+	var done := int(st.get("done", 0))
+	var state := String(st.get("state", "empty"))
+	var ready := state == "ready"
+	var working := state == "working"
+	var tt := float(st.get("t", 0.0))
+	var shake := float(st.get("shake", 0.0))
+	var off := Vector2(sin(tt * 40.0) * 3.0 * shake, 0)
+	var p := c + off
+	# قاعدة المحطة
+	ellipse(ci, Vector2(p.x, p.y + s * 0.44), s * 0.50, s * 0.085, Color(0, 0, 0, 0.16))
+	if ready:
+		glow(ci, null, p, 0.0, Color(0, 0, 0, 0))
+	match id:
+		"tea":
+			_tool_tea(ci, p, s, done, ready, working, tt)
+		"sandwich":
+			_tool_sandwich(ci, p, s, done, ready)
+		"water":
+			_tool_water(ci, p, s, done, ready)
+		"cigarette":
+			_tool_cigarette(ci, p, s, done, ready)
+
+
+static func _tool_tea(ci: CanvasItem, p: Vector2, s: float, done: int, ready: bool, working: bool, tt: float) -> void:
+	# بوتاجاز
+	rrect(ci, Rect2(p.x - s * 0.46, p.y + s * 0.28, s * 0.92, s * 0.14), 4.0, Color("#22262e"))
+	rrect(ci, Rect2(p.x - s * 0.42, p.y + s * 0.29, s * 0.84, s * 0.05), 3.0, Color("#33383f"))
+	# عين البوتاجاز
+	var ring := Color("#4a2a12") if not working else Color("#ff7a2a")
+	ellipse(ci, Vector2(p.x, p.y + s * 0.30), s * 0.22, s * 0.055, ring)
+	if working:
+		ellipse(ci, Vector2(p.x, p.y + s * 0.28), s * 0.16, s * 0.04, Color("#ffb457"))
+	# براد
+	var body := Color("#c9ced6") if done < 3 else Color("#e8edf4")
+	rrect(ci, Rect2(p.x - s * 0.28, p.y - s * 0.10, s * 0.56, s * 0.40), s * 0.10, body)
+	rrect(ci, Rect2(p.x - s * 0.24, p.y - s * 0.06, s * 0.20, s * 0.30), s * 0.06, Color(1, 1, 1, 0.35))
+	# الغطا والمقبض
+	rrect(ci, Rect2(p.x - s * 0.09, p.y - s * 0.18, s * 0.18, s * 0.09), 3.0, Color("#aeb4bd"))
+	ci.draw_arc(Vector2(p.x + s * 0.30, p.y + s * 0.04), s * 0.16, -PI * 0.45, PI * 0.45, 12, Color("#9aa0a8"), 4.0)
+	# بوز
+	ci.draw_colored_polygon(PackedVector2Array([
+		Vector2(p.x - s * 0.27, p.y - s * 0.02), Vector2(p.x - s * 0.44, p.y - s * 0.10),
+		Vector2(p.x - s * 0.42, p.y + s * 0.02), Vector2(p.x - s * 0.26, p.y + s * 0.08),
+	]), body)
+	# بخار
+	if working or ready:
+		for i in range(3):
+			var ph := fmod(tt * 1.6 + float(i) * 0.33, 1.0)
+			var y := p.y - s * 0.20 - ph * s * 0.34
+			var x := p.x - s * 0.08 + float(i) * s * 0.09 + sin(ph * 6.0 + float(i)) * s * 0.03
+			ci.draw_circle(Vector2(x, y), s * (0.030 + 0.020 * ph), Color(1, 1, 1, 0.30 * (1.0 - ph)))
+	# لمبة حمرا لما يبقى جاهز
+	if ready:
+		ci.draw_circle(Vector2(p.x + s * 0.34, p.y - s * 0.16), s * 0.045, Color("#ff5f4a"))
+		ci.draw_circle(Vector2(p.x + s * 0.34, p.y - s * 0.16), s * 0.10, Color(1.0, 0.35, 0.25, 0.25))
+
+
+static func _tool_sandwich(ci: CanvasItem, p: Vector2, s: float, done: int, ready: bool) -> void:
+	# لوح تقطيع
+	rrect(ci, Rect2(p.x - s * 0.50, p.y + s * 0.16, s * 1.00, s * 0.22), 6.0, Color("#8a5a30"))
+	rrect(ci, Rect2(p.x - s * 0.50, p.y + s * 0.16, s * 1.00, s * 0.07), 5.0, Color("#a9703e"))
+	ci.draw_line(Vector2(p.x + s * 0.30, p.y + s * 0.18), Vector2(p.x + s * 0.30, p.y + s * 0.36), Color(0, 0, 0, 0.25), 2.0)
+	# الطبقات
+	var base_y := p.y + s * 0.14
+	if done >= 1:
+		rrect(ci, Rect2(p.x - s * 0.30, base_y - s * 0.08, s * 0.60, s * 0.10), 4.0, Color("#e0b072"))
+	if done >= 2:
+		rrect(ci, Rect2(p.x - s * 0.28, base_y - s * 0.16, s * 0.56, s * 0.08), 3.0, Color("#f2cf6a"))
+	if done >= 3:
+		rrect(ci, Rect2(p.x - s * 0.26, base_y - s * 0.23, s * 0.52, s * 0.08), 3.0, Color("#79b04a"))
+		rrect(ci, Rect2(p.x - s * 0.30, base_y - s * 0.29, s * 0.60, s * 0.07), 4.0, Color("#d8a35c"))
+	if done >= 1 and done < 3:
+		ci.draw_circle(Vector2(p.x + s * 0.05, base_y - s * 0.19), s * 0.02, Color(1, 1, 1, 0.5))
+	if ready:
+		glow_small(ci, p + Vector2(0, -s * 0.10), s * 0.55, Color(1.0, 0.85, 0.45, 0.30))
+
+
+static func _tool_water(ci: CanvasItem, p: Vector2, s: float, done: int, ready: bool) -> void:
+	# تلاجة
+	rrect(ci, Rect2(p.x - s * 0.36, p.y - s * 0.40, s * 0.72, s * 0.80), s * 0.08, Color("#b9c3cc"))
+	rrect(ci, Rect2(p.x - s * 0.31, p.y - s * 0.35, s * 0.62, s * 0.70), s * 0.06, Color("#cdd6de"))
+	# باب مفتوح لو فيه ميه جاهزة
+	var door_x := p.x - s * 0.31
+	var door_w := s * 0.62
+	if ready:
+		ci.draw_colored_polygon(PackedVector2Array([
+			Vector2(door_x, p.y - s * 0.35), Vector2(door_x - s * 0.30, p.y - s * 0.42),
+			Vector2(door_x - s * 0.30, p.y + s * 0.24), Vector2(door_x, p.y + s * 0.35),
+		]), Color("#e6edf3"))
+		rrect(ci, Rect2(p.x - s * 0.16, p.y - s * 0.10, s * 0.20, s * 0.36), s * 0.05, Color("#4a9fd8"))
+		rrect(ci, Rect2(p.x - s * 0.12, p.y - s * 0.18, s * 0.12, s * 0.10), 3.0, Color("#e8eef4"))
+	else:
+		ci.draw_rect(Rect2(p.x - s * 0.02, p.y - s * 0.35, s * 0.03, s * 0.70), Color(0, 0, 0, 0.15))
+		rrect(ci, Rect2(p.x + s * 0.18, p.y - s * 0.10, s * 0.04, s * 0.22), 2.0, Color("#8b959e"))
+	# لمبة
+	ci.draw_circle(Vector2(p.x + s * 0.26, p.y - s * 0.30), s * 0.035, Color("#7fe0a0") if ready else Color("#4a5560"))
+
+
+static func _tool_cigarette(ci: CanvasItem, p: Vector2, s: float, done: int, ready: bool) -> void:
+	# رف
+	rrect(ci, Rect2(p.x - s * 0.46, p.y + s * 0.02, s * 0.92, s * 0.08), 3.0, Color("#3a2416"))
+	rrect(ci, Rect2(p.x - s * 0.46, p.y + s * 0.02, s * 0.92, s * 0.03), 2.0, Color("#5c3a22"))
+	rrect(ci, Rect2(p.x - s * 0.46, p.y - s * 0.34, s * 0.92, s * 0.06), 3.0, Color("#3a2416"))
+	# علب
+	var cols := [Color("#d9d9d9"), Color("#c94b45"), Color("#d9b44a")]
+	for i in range(3):
+		var x := p.x - s * 0.34 + float(i) * s * 0.24
+		var hgt := s * 0.30
+		rrect(ci, Rect2(x, p.y - s * 0.34 + s * 0.06, s * 0.18, hgt), 2.0, cols[i])
+		ci.draw_rect(Rect2(x, p.y - s * 0.28 + s * 0.06, s * 0.18, s * 0.05), Color(0, 0, 0, 0.25))
+	if ready:
+		rrect(ci, Rect2(p.x - s * 0.10, p.y - s * 0.12, s * 0.22, s * 0.14), 2.0, Color("#f2f2f2"))
+		glow_small(ci, p + Vector2(0, -s * 0.10), s * 0.5, Color(1.0, 0.85, 0.45, 0.25))
+
+
+static func glow_small(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
+	for i in range(3):
+		ellipse(ci, c, r * (0.4 + 0.25 * float(i)), r * (0.4 + 0.25 * float(i)), Color(col.r, col.g, col.b, col.a * 0.35 / float(i + 1)), 18)

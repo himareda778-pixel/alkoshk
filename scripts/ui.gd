@@ -19,6 +19,7 @@ var hud: Array = []
 
 var bubbles: Array = []
 var item_names: Array = []
+var station_steps: Array = []
 
 var menu: Array = []
 var title_lbl: Label
@@ -65,19 +66,21 @@ func setup(font_bold: Font, font_reg: Font) -> void:
 	layer = 5
 
 	# ---------- HUD ----------
-	score_cap = _mk("النقاط", Vector2(28, 66), Vector2(180, 26), 17, C_DIM, HORIZONTAL_ALIGNMENT_LEFT, false)
-	score_num = _mk("0", Vector2(28, 88), Vector2(220, 52), 44, C_TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	best_lbl = _mk("", Vector2(28, 140), Vector2(240, 24), 16, C_DIM, HORIZONTAL_ALIGNMENT_LEFT, false)
-	combo_lbl = _mk("", Vector2(28, 164), Vector2(240, 34), 26, C_GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	level_lbl = _mk("", Vector2(980, 118), Vector2(272, 26), 17, C_DIM, HORIZONTAL_ALIGNMENT_RIGHT, false)
-	mute_lbl = _mk("صامت", Vector2(540, 92), Vector2(200, 24), 16, C_DIM, HORIZONTAL_ALIGNMENT_CENTER, false)
+	score_cap = _mk("النقاط", Vector2(26, 624), Vector2(120, 18), 13, C_DIM, HORIZONTAL_ALIGNMENT_LEFT, false)
+	score_num = _mk("0", Vector2(22, 636), Vector2(200, 34), 30, C_TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	best_lbl = _mk("", Vector2(150, 644), Vector2(220, 22), 14, C_DIM, HORIZONTAL_ALIGNMENT_LEFT, false)
+	combo_lbl = _mk("", Vector2(330, 634), Vector2(160, 30), 24, C_GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	level_lbl = _mk("", Vector2(870, 638), Vector2(220, 24), 15, C_DIM, HORIZONTAL_ALIGNMENT_RIGHT, false)
+	mute_lbl = _mk("صامت", Vector2(540, 640), Vector2(200, 22), 14, C_DIM, HORIZONTAL_ALIGNMENT_CENTER, false)
 	hud = [score_cap, score_num, best_lbl, combo_lbl, level_lbl, mute_lbl]
 
 	# ---------- أسامي الأغراض تحت العدّاد ----------
-	var xs := [250.0, 500.0, 780.0, 1030.0]
+	var xs := [220.0, 480.0, 800.0, 1060.0]
 	for i in range(4):
-		var l := _mk("", Vector2(xs[i] - 70.0, 666.0), Vector2(140, 26), 20, Color("#f0dfc6"))
+		var l := _mk("", Vector2(xs[i] - 80.0, 566.0), Vector2(160, 20), 15, Color("#e8d6ba"))
 		item_names.append(l)
+		var st := _mk("", Vector2(xs[i] - 94.0, 584.0), Vector2(188, 26), 18, Color("#ffd27a"))
+		station_steps.append(st)
 
 	# ---------- فقاعات الطلب (٤ خانات) ----------
 	for i in range(4):
@@ -87,12 +90,12 @@ func setup(font_bold: Font, font_reg: Font) -> void:
 
 	# ---------- شاشة البداية ----------
 	title_lbl = _mk("الكشك", Vector2(0, 34), Vector2(1280, 140), 100, C_WARM)
-	sub_lbl = _mk("شيفت الليل", Vector2(0, 222), Vector2(1280, 38), 28, C_TEXT)
-	desc_lbl = _mk("الزباين جايين من كل ناحية، وكل واحد طالب حاجة وله صبر.\nادّيله الحاجة الصح بالمفتاح بتاعها قبل ما صبره يخلص.\nتلات زباين يمشوا زعلانين… والشيفت يخلص.", Vector2(140, 268), Vector2(1000, 120), 21, Color("#dfe6f2"), HORIZONTAL_ALIGNMENT_CENTER, false)
-	menu_keys = _mk("1 شاي        2 ساندوتش        3 مياه        4 سيجارة", Vector2(0, 396), Vector2(1280, 32), 22, C_DIM, HORIZONTAL_ALIGNMENT_CENTER, false)
-	menu_best = _mk("", Vector2(0, 434), Vector2(1280, 28), 20, C_GOLD)
-	menu_prompt = _mk("اضغط Enter", Vector2(0, 478), Vector2(1280, 40), 30, C_TEXT)
-	menu_hint = _mk("Esc وقفة   ·   M صوت   ·   F11 شاشة كاملة", Vector2(0, 522), Vector2(1280, 26), 16, Color("#7f8ca3"), HORIZONTAL_ALIGNMENT_CENTER, false)
+	sub_lbl = _mk("شيفت الليل", Vector2(0, 178), Vector2(1280, 38), 28, C_TEXT)
+	desc_lbl = _mk("الزباين جايين من كل ناحية، وكل واحد طالب حاجة وله صبر.\nادّيله الحاجة الصح بالمفتاح بتاعها قبل ما صبره يخلص.\nتلات زباين يمشوا زعلانين… والشيفت يخلص.", Vector2(140, 216), Vector2(1000, 128), 21, Color("#dfe6f2"), HORIZONTAL_ALIGNMENT_CENTER, false)
+	menu_keys = _mk("1 شاي        2 ساندوتش        3 مياه        4 سيجارة", Vector2(0, 348), Vector2(1280, 32), 22, C_DIM, HORIZONTAL_ALIGNMENT_CENTER, false)
+	menu_best = _mk("", Vector2(0, 384), Vector2(1280, 28), 20, C_GOLD)
+	menu_prompt = _mk("اضغط Enter", Vector2(0, 410), Vector2(1280, 40), 30, C_TEXT)
+	menu_hint = _mk("Esc وقفة   ·   M صوت   ·   F11 شاشة كاملة", Vector2(0, 664), Vector2(1280, 26), 16, Color("#8a7a68"), HORIZONTAL_ALIGNMENT_CENTER, false)
 	desc_lbl.add_theme_constant_override("line_spacing", -15)
 	menu = [title_lbl, sub_lbl, desc_lbl, menu_keys, menu_best, menu_prompt, menu_hint]
 
@@ -174,6 +177,20 @@ func set_item_names(items: Array) -> void:
 	for i in range(item_names.size()):
 		var l: Label = item_names[i]
 		l.text = String(items[i]["name"]) if i < items.size() else ""
+
+
+func set_station_steps(labels: Array) -> void:
+	for i in range(station_steps.size()):
+		var l: Label = station_steps[i]
+		if i < labels.size():
+			l.text = String(labels[i])
+			var txt := String(labels[i])
+			if txt == "جاهز":
+				l.add_theme_color_override("font_color", Color("#8ff0a8"))
+			elif txt == "فاضي":
+				l.add_theme_color_override("font_color", Color("#7d6d5c"))
+			else:
+				l.add_theme_color_override("font_color", Color("#ffd27a"))
 
 
 func set_bubbles(list: Array) -> void:

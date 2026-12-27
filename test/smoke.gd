@@ -124,17 +124,19 @@ func _run() -> void:
 		c5["want"] = "sandwich"
 		await wait_frames(2)
 		var before5: int = game.score
-		var ev := InputEventKey.new()
-		ev.physical_keycode = KEY_2
-		ev.pressed = true
-		Input.parse_input_event(ev)
-		await wait_frames(3)
-		var up := InputEventKey.new()
-		up.physical_keycode = KEY_2
-		up.pressed = false
-		Input.parse_input_event(up)
-		await wait_frames(2)
-		ok(game.score > before5, "الضغط على مفتاح 2 بيخدم الساندوتش فعلاً (score %d → %d)" % [before5, game.score])
+		# الساندوتش في ١.١ بيتجمع على ٣ خطوات، فبنضغط ٤ مرات (٣ طبقات + تسليم)
+		for k in range(4):
+			var ev := InputEventKey.new()
+			ev.physical_keycode = KEY_2
+			ev.pressed = true
+			Input.parse_input_event(ev)
+			await wait_frames(3)
+			var up := InputEventKey.new()
+			up.physical_keycode = KEY_2
+			up.pressed = false
+			Input.parse_input_event(up)
+			await wait_frames(46)
+		ok(game.score > before5, "٤ ضغطات على مفتاح 2 بتجمّع الساندوتش وتسلمه (score %d → %d)" % [before5, game.score])
 	else:
 		ok(false, "مسار الإدخال: مفيش زبون جاهز")
 

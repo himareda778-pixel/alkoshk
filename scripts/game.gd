@@ -5,13 +5,15 @@ const Art = preload("res://scripts/art.gd")
 const World = preload("res://scripts/world.gd")
 const SaveData = preload("res://scripts/save.gd")
 const UI = preload("res://scripts/ui.gd")
+const Stations = preload("res://scripts/stations.gd")
+const Recipes = preload("res://scripts/recipes.gd")
 
 enum St { MENU, PLAYING, PAUSED, OVER }
 
-const SPOTS := [Vector2(200, 574), Vector2(452, 574), Vector2(828, 574), Vector2(1080, 574)]
+const SPOTS := [Vector2(230, 440), Vector2(640, 440), Vector2(1050, 440)]
 const ITEM_X := [250.0, 500.0, 780.0, 1030.0]
 const WALK_SPEED := 240.0
-const MAX_ACTIVE := 4
+const MAX_ACTIVE := 3
 const POOL_SIZE := 8
 const HEART_MAX := 3
 
@@ -46,6 +48,7 @@ var flash_col := Color("#e8564f")
 var heart_flash := 0.0
 var clock_min := 0
 
+var stations: Array = []
 var customers: Array = []
 var pool: Array = []
 var spot_owner: Dictionary = {}
@@ -84,6 +87,8 @@ func _ready() -> void:
 	ui = UI.new()
 	add_child(ui)
 	ui.setup(load("res://assets/fonts/NotoSansArabic-Bold.ttf"), load("res://assets/fonts/NotoSansArabic-Regular.ttf"))
+	for it in items:
+		stations.append(Stations.make(String(it["id"])))
 	ui.set_item_names(items)
 	_apply_settings()
 	state = St.MENU
@@ -277,6 +282,8 @@ func _reset_round() -> void:
 		_release(c)
 	customers.clear()
 	spot_owner.clear()
+	for st in stations:
+		Stations.clear(st)
 	pops.clear()
 	flights.clear()
 	bursts.clear()
@@ -329,6 +336,7 @@ func _process(delta: float) -> void:
 	_handle_input()
 	if state == St.PLAYING:
 		_tick_playing(delta)
+	_update_station_labels()
 	_update_bubbles()
 	if shake > 0.4:
 		position = Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * shake * 0.45
@@ -361,7 +369,7 @@ func _handle_input() -> void:
 		return
 	for i in range(items.size()):
 		if Input.is_action_just_pressed("serve_%d" % (i + 1)):
-			serve(String(items[i]["id"]))
+			press_station(i)
 			break
 
 
@@ -378,6 +386,9 @@ func _tick_playing(delta: float) -> void:
 		else:
 			spawn_timer = 0.3
 	_tick_customers(delta)
+	for st in stations:
+		if Stations.tick(st, delta) == "became_ready":
+			_play("serve")
 
 
 func _spawn_interval() -> float:
@@ -448,7 +459,7 @@ func _make_customer(spot: int, want: String) -> Dictionary:
 	c["state"] = "walk_in"
 	c["pat"] = 1.0
 	c["pat_max"] = _patience_max()
-	c["h"] = rng.randf_range(148.0, 176.0)
+	c["h"] = rng.randf_range(268.0, 300.0)
 	c["skin"] = skins[rng.randi_range(0, skins.size() - 1)]
 	c["shirt"] = shirts[rng.randi_range(0, shirts.size() - 1)]
 	c["trouser"] = trousers[rng.randi_range(0, trousers.size() - 1)]
@@ -527,6 +538,36 @@ func _tick_customers(delta: float) -> void:
 		_release(c)
 
 
+func _has_order(item_id: String) -> bool:
+	for c in customers:
+		if String(c["state"]) == "waiting" and String(c["want"]) == item_id:
+			return true
+	return false
+
+
+func press_station(i: int) -> void:
+	if state != St.PLAYING or i < 0 or i >= stations.size():
+		return
+	var st: Dictionary = stations[i]
+	var item := String(st["item"])
+	var res: Dictionary = Stations.press(st, _has_order(item))
+	if bool(res.get("serve", false)):
+		serve(item)
+		return
+	if bool(res.get("ok", false)):
+		return
+	match String(res.get("reason", "")):
+		"no_order":
+			# مفيش حد طالب الحاجة دي: الكومبو يتصفّر والمحطة تتقفل شوية
+			combo = 0
+			Stations.lock(st, 0.6)
+			_play("wrong")
+			_sync_hud()
+			print("[station] no_order item=%s" % item)
+		_:
+			pass
+
+
 func serve(item_id: String) -> void:
 	if state != St.PLAYING:
 		return
@@ -592,6 +633,13 @@ func _lose_heart(c: Dictionary, reason: String) -> void:
 
 func _sync_hud() -> void:
 	ui.set_hud(score, int(save.get("best_score", 0)), combo, level, bool(settings.get("muted", false)))
+
+
+func _update_station_labels() -> void:
+	var labels: Array = []
+	for st in stations:
+		labels.append(Stations.label(st))
+	ui.set_station_steps(labels)
 
 
 func _update_bubbles() -> void:
@@ -661,6 +709,8 @@ func _capture_flow(mode: String, out_path: String) -> void:
 			_demo_play()
 		"over":
 			_demo_over()
+		"busy":
+			_demo_play(true)
 		"pause":
 			_demo_play()
 			state = St.PAUSED
@@ -696,7 +746,7 @@ func _autoplay() -> void:
 	get_tree().quit(0)
 
 
-func _demo_play() -> void:
+func _demo_play(busy: bool = false) -> void:
 	start_game()
 	score = 186
 	combo = 5
@@ -706,9 +756,9 @@ func _demo_play() -> void:
 	level = 4
 	customers.clear()
 	spot_owner.clear()
-	var wants := ["tea", "sandwich", "water", "cigarette"]
-	var ratios := [0.88, 0.26, 0.62, 0.45]
-	for i in range(4):
+	var wants := ["tea", "sandwich", "water"]
+	var ratios := [0.86, 0.34, 0.66]
+	for i in range(3):
 		var c := _make_customer(i, wants[i])
 		c["state"] = "waiting"
 		c["x"] = SPOTS[i].x
@@ -719,7 +769,26 @@ func _demo_play() -> void:
 		c["y_feet"] = SPOTS[i].y
 		customers.append(c)
 		spot_owner[i] = int(c["id"])
+	# محطات في نص التحضير
+	var tea: Dictionary = stations[0]
+	tea["state"] = "working"
+	tea["done"] = 1
+	tea["started"] = true
+	tea["t"] = 2.2 if busy else 1.1
+	var sw: Dictionary = stations[1]
+	sw["state"] = "working"
+	sw["done"] = 2 if busy else 1
+	sw["started"] = false
+	sw["t"] = 0.0
+	if busy:
+		var cig: Dictionary = stations[3]
+		cig["state"] = "ready"
+		cig["done"] = 1
+	else:
+		var water: Dictionary = stations[2]
+		water["state"] = "empty"
 	_sync_hud()
+	_update_station_labels()
 
 
 func _demo_over() -> void:
@@ -747,7 +816,7 @@ func _draw() -> void:
 		}
 		var rim := 1.0 if float(c["x"]) < 640.0 else -1.0
 		Art.draw_person(self, feet, p, float(c["mood"]), float(c["walk"]), 1.0, rim)
-	World.draw_counter(self, items)
+	World.draw_counter(self, items, stations)
 	# الفقاعات وشريط الصبر
 	for c in (customers if state == St.PLAYING else []):
 		var alpha := clampf(float(c["bubble"]), 0.0, 1.0)
