@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "levels": { "score_step": 55, "max_level": 9 },
+  "spawn": { "base_interval": 2.55, "min_interval": 0.88, "step": 0.17, "first_delay": 1.1 },
+  "patience": { "base": 9.5, "min": 3.4, "step": 0.62, "drain_base": 1.0, "drain_step": 0.055 },
+  "score": { "serve_points": 10, "combo_step": 2, "combo_cap": 10, "fast_bonus": 5, "fast_threshold": 0.6 },
+  "items": [
+    {"id": "tea", "name": "شاي", "key": 1, "accent": "#e0a13f", "unlock": 1},
+    {"id": "sandwich", "name": "ساندوتش", "key": 2, "accent": "#8fbf5a", "unlock": 1},
+    {"id": "water", "name": "مياه", "key": 3, "accent": "#49a7e6", "unlock": 2},
+    {"id": "cigarette", "name": "سيجارة", "key": 4, "accent": "#d9534f", "unlock": 3}
+  ]
+}

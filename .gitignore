@@ -1,0 +1,21 @@
+# بناء اللعبة ومخرجات التصدير
+build/
+out/
+*.exe
+*.x86_64
+*.zip
+*.pck
+
+# كاش المحرك (بيتولّد لوحده)
+.godot/
+*.import
+
+# قوالب التصدير (1.35 جيجا، مش جزء من السورس)
+export_templates/
+templates.tpz
+Godot_v*.zip
+
+# ملفات النظام
+.DS_Store
+Thumbs.db
+*.log
